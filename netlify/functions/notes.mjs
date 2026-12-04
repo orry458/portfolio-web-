@@ -15,14 +15,20 @@ export default async (req, context) => {
   // Scoped store for studio community notes
   const store = getStore("studio_notes");
   const KEY = "pinned_notes";
+  const REMOVED_IDS = new Set([
+    "note-welcome",
+    "note-1795879090454-eocw",
+    "note-1795878989630-tpe8",
+    "note-1795878883094-luyu"
+  ]);
+  const filterNotes = (list) => (Array.isArray(list) ? list.filter((n) => n && !REMOVED_IDS.has(n.id)) : []);
 
   if (req.method === "GET") {
     try {
-      let notes = await store.get(KEY, { type: "json" });
-      if (Array.isArray(notes)) {
-        notes = notes.filter(n => n && n.id !== "note-welcome");
-      } else {
-        notes = [];
+      const rawNotes = await store.get(KEY, { type: "json" });
+      let notes = filterNotes(rawNotes);
+      if (Array.isArray(rawNotes) && notes.length !== rawNotes.length) {
+        await store.setJSON(KEY, notes);
       }
       return new Response(JSON.stringify(notes), {
         headers: {
@@ -53,9 +59,7 @@ export default async (req, context) => {
       let notes = [];
       try {
         const existing = await store.get(KEY, { type: "json" });
-        if (Array.isArray(existing)) {
-          notes = existing.filter(n => n && n.id !== "note-welcome");
-        }
+        notes = filterNotes(existing);
       } catch (e) {
         notes = [];
       }

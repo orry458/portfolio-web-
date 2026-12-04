@@ -742,8 +742,24 @@
     }
 
     // Storage Management & Public Cloud Notes Collection
-    const STORAGE_KEY = 'arindam_studio_notes_v4';
-    const defaultNotes = [];
+    const STORAGE_KEY = 'arindam_studio_notes_v5';
+    const REMOVED_NOTE_IDS = new Set([
+      'note-welcome',
+      'note-1795879090454-eocw',
+      'note-1795878989630-tpe8',
+      'note-1795878883094-luyu'
+    ]);
+    const filterValidNotes = (arr) => (Array.isArray(arr) ? arr.filter((n) => n && !REMOVED_NOTE_IDS.has(n.id)) : []);
+    const defaultNotes = [
+      {
+        id: 'note-1794906862860-7ugx',
+        text: 'nice one',
+        author: '',
+        mood: '⚡ Quick Hello',
+        color: 'mint',
+        rotation: -1.9
+      }
+    ];
 
     function getSavedNotes() {
       try {
@@ -751,7 +767,7 @@
         if (data) {
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
-            return parsed.filter((n) => n && n.id !== 'note-welcome');
+            return filterValidNotes(parsed);
           }
         }
       } catch (err) {}
@@ -760,7 +776,7 @@
 
     function saveNotes(notesArr) {
       try {
-        const cleanArr = Array.isArray(notesArr) ? notesArr.filter((n) => n && n.id !== 'note-welcome') : [];
+        const cleanArr = filterValidNotes(notesArr);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanArr));
       } catch (err) {}
     }
@@ -828,7 +844,7 @@
         if (response.ok) {
           const cloudNotes = await response.json();
           if (Array.isArray(cloudNotes)) {
-            notes = cloudNotes.filter((n) => n && n.id !== 'note-welcome');
+            notes = filterValidNotes(cloudNotes);
             saveNotes(notes);
             renderBoard();
             return;
