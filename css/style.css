@@ -3021,7 +3021,7 @@ footer {
     height: 60px;
   }
   .contact-headline {
-    font-size: clamp(40px, 5.4vw, 72px);
+    font-size: clamp(38px, min(8.8cqi, 10vh), 68px);
     line-height: 0.98;
   }
   .contact-actions-deck {
@@ -3256,8 +3256,8 @@ footer {
 
 @media (max-width: 520px) {
   .contact-headline {
-    font-size: clamp(28px, 7.5vw, 42px);
-    line-height: 1.05;
+    font-size: clamp(26px, 10cqi, 44px);
+    line-height: 1.04;
     margin-bottom: 0;
     text-align: left;
   }
