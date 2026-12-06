@@ -1373,7 +1373,7 @@
 
     // Resize canvas
     function resizeCanvas() {
-      const rect = bar.getBoundingClientRect();
+      const rect = canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       width = rect.width;
       height = rect.height;
@@ -1384,6 +1384,56 @@
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
+
+    // Subtle once-per-visit curved throw hint arrow state & mini-sparkles
+    const aboutSectionEl = document.getElementById('about-outer') || wrap;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hasPlayedHintThisVisit = false;
+    let isBarCurrentlyVisible = false;
+    let hintDelayTimer = null;
+    let throwHint = null;
+    const hintSparkles = [];
+
+    function spawnHintSparkle(x, y, vx, vy, size, alpha) {
+      hintSparkles.push({
+        x,
+        y,
+        vx,
+        vy,
+        size,
+        alpha,
+        decay: Math.random() * 0.018 + 0.014,
+        twinklePhase: Math.random() * Math.PI * 2,
+        isStar: Math.random() < 0.45
+      });
+    }
+
+    function cancelThrowHint() {
+      clearTimeout(hintDelayTimer);
+      hintDelayTimer = null;
+      throwHint = null;
+    }
+
+    function startThrowHint() {
+      if (prefersReducedMotion || hasPlayedHintThisVisit || !isBarCurrentlyVisible) return;
+      if (document.body.classList.contains('splash-active')) return;
+      hasPlayedHintThisVisit = true;
+      throwHint = {
+        startTime: performance.now(),
+        duration: 2100,
+        lastSparkleTime: 0,
+        didRimSparkle: false
+      };
+    }
+
+    function scheduleThrowHint() {
+      if (prefersReducedMotion || hasPlayedHintThisVisit || throwHint || !isBarCurrentlyVisible) return;
+      if (document.body.classList.contains('splash-active')) return;
+      clearTimeout(hintDelayTimer);
+      hintDelayTimer = setTimeout(() => {
+        startThrowHint();
+      }, 450);
+    }
 
     // Celebration sparks in gold theme (website secondary color #f3e9a8)
     const sparks = [];
@@ -1469,6 +1519,8 @@
       function onPointerDown(e) {
         if (item.state === 'FLYING' || item.state === 'SWISHED' || item.state === 'RESPAWNING') return;
         e.preventDefault();
+        hasPlayedHintThisVisit = true;
+        cancelThrowHint();
         isPointerDown = true;
         startClientX = e.clientX;
         startClientY = e.clientY;
@@ -1694,14 +1746,211 @@
       requestAnimationFrame(step);
     }
 
-    // Sparks animation loop on canvas
-    function animate() {
+    // Draw subtle once-per-visit rounded Trim Path arrow + mini-sparkles toward hoop
+    function drawThrowHint(now) {
+      if (!throwHint) return;
+
+      const p = (now - throwHint.startTime) / throwHint.duration;
+      if (p >= 1) {
+        throwHint = null;
+        return;
+      }
+
+      let rightmostRect = null;
+      for (let i = 0; i < badgeItems.length; i++) {
+        const r = badgeItems[i].slotEl.getBoundingClientRect();
+        if (!rightmostRect || r.right > rightmostRect.right + 4 || (Math.abs(r.right - rightmostRect.right) <= 4 && r.top < rightmostRect.top)) {
+          rightmostRect = r;
+        }
+      }
+      if (!rightmostRect) {
+        throwHint = null;
+        return;
+      }
+
+      const canvasRect = canvas.getBoundingClientRect();
+      const rimRect = hoopRim.getBoundingClientRect();
+      const startX = (rightmostRect.right - canvasRect.left) + 12;
+      const startY = (rightmostRect.top - canvasRect.top) + rightmostRect.height * 0.28;
+      const endX = (rimRect.left + rimRect.width * 0.48) - canvasRect.left;
+      const endY = (rimRect.top - canvasRect.top) + 2;
+      const spanX = endX - startX;
+      if (spanX < 28) {
+        throwHint = null;
+        return;
+      }
+
+      // High, rounded cubic Bezier basketball-throw curvature
+      const arcLift = Math.min(108, Math.max(46, spanX * 0.28));
+      const c1x = startX + spanX * 0.22;
+      const c1y = startY - arcLift;
+      const c2x = startX + spanX * 0.78;
+      const c2y = endY - arcLift * 1.06;
+
+      // Continuous fluid Trim Path motion with zero pause at the end:
+      // Head glides continuously into the rim while Tail accelerates smoothly behind it
+      const headProgress = Math.min(1, p / 0.86);
+      const headT = Math.sin(headProgress * 1.25) / Math.sin(1.25);
+      const tailT = Math.pow(p, 2.15);
+
+      const getPt = (t) => {
+        const inv = 1 - t;
+        const inv2 = inv * inv;
+        const t2 = t * t;
+        return {
+          x: inv2 * inv * startX + 3 * inv2 * t * c1x + 3 * inv * t2 * c2x + t2 * t * endX,
+          y: inv2 * inv * startY + 3 * inv2 * t * c1y + 3 * inv * t2 * c2y + t2 * t * endY
+        };
+      };
+
+      const getTan = (t) => {
+        const inv = 1 - t;
+        return {
+          dx: 3 * inv * inv * (c1x - startX) + 6 * inv * t * (c2x - c1x) + 3 * t * t * (endX - c2x),
+          dy: 3 * inv * inv * (c1y - startY) + 6 * inv * t * (c2y - c1y) + 3 * t * t * (endY - c2y)
+        };
+      };
+
+      let masterAlpha = 0.54;
+      if (p < 0.1) {
+        masterAlpha *= p / 0.1;
+      } else if (p > 0.86) {
+        masterAlpha *= Math.max(0, 1 - (p - 0.86) / 0.14);
+      }
+
+      const headPt = getPt(headT);
+
+      // Subtle trailing mini-sparkles along flight
+      if (headT < 0.97 && p > 0.08 && now - throwHint.lastSparkleTime >= 52) {
+        throwHint.lastSparkleTime = now;
+        spawnHintSparkle(
+          headPt.x + (Math.random() - 0.5) * 6,
+          headPt.y + (Math.random() - 0.5) * 6,
+          (Math.random() - 0.5) * 0.4,
+          -Math.random() * 0.45 - 0.1,
+          Math.random() * 0.75 + 1.0,
+          0.55
+        );
+      }
+
+      // Delicate mini-sparkle burst right as the path arrives at the hoop
+      if (!throwHint.didRimSparkle && headT >= 0.96) {
+        throwHint.didRimSparkle = true;
+        for (let i = 0; i < 8; i++) {
+          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 1.1;
+          const spd = Math.random() * 1.3 + 0.5;
+          spawnHintSparkle(
+            endX + (Math.random() - 0.5) * 10,
+            endY + (Math.random() - 0.5) * 6,
+            Math.cos(ang) * spd,
+            Math.sin(ang) * spd - 0.35,
+            Math.random() * 0.95 + 1.1,
+            Math.random() * 0.25 + 0.5
+          );
+        }
+      }
+
+      if (masterAlpha <= 0.005 || headT <= tailT + 0.002) return;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(243, 233, 168, 0.38)';
+      ctx.shadowBlur = 6;
+
+      // Smooth tapered Trim Path curve
+      const steps = 32;
+      const spanT = headT - tailT;
+      for (let i = 0; i < steps; i++) {
+        const r0 = i / steps;
+        const r1 = (i + 1) / steps;
+        const p0 = getPt(tailT + spanT * r0);
+        const p1 = getPt(tailT + spanT * r1);
+        const midRatio = (r0 + r1) * 0.5;
+        const segAlpha = masterAlpha * (0.06 + 0.94 * Math.pow(midRatio, 1.3));
+
+        ctx.lineWidth = 0.7 + 1.2 * midRatio;
+        ctx.strokeStyle = `rgba(243, 233, 168, ${segAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+
+      // Delicate arrowhead leading into the rim, dissolving while still moving into target
+      let arrowAlpha = masterAlpha * 1.15;
+      if (p > 0.72) {
+        arrowAlpha *= Math.max(0, 1 - (p - 0.72) / 0.14);
+      }
+      if (arrowAlpha > 0.01) {
+        const tan = getTan(headT);
+        const angle = Math.atan2(tan.dy, tan.dx);
+        const headSize = 6.5;
+
+        ctx.strokeStyle = `rgba(243, 233, 168, ${Math.min(0.68, arrowAlpha).toFixed(3)})`;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.moveTo(headPt.x + Math.cos(angle + 2.52) * headSize, headPt.y + Math.sin(angle + 2.52) * headSize);
+        ctx.lineTo(headPt.x, headPt.y);
+        ctx.lineTo(headPt.x + Math.cos(angle - 2.52) * headSize, headPt.y + Math.sin(angle - 2.52) * headSize);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // Sparks & hint animation loop on canvas
+    function animate(now) {
       if (!isVisible) {
         animId = requestAnimationFrame(animate);
         return;
       }
 
       ctx.clearRect(0, 0, width, height);
+
+      drawThrowHint(now);
+
+      // Update & draw subtle hint mini-sparkles
+      for (let i = hintSparkles.length - 1; i >= 0; i--) {
+        const s = hintSparkles[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.025;
+        s.vx *= 0.985;
+        s.alpha -= s.decay;
+
+        if (s.alpha <= 0) {
+          hintSparkles.splice(i, 1);
+        } else {
+          const twinkle = 0.65 + 0.35 * Math.sin(now * 0.012 + s.twinklePhase);
+          const a = Math.max(0, s.alpha * twinkle);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = '#f3e9a8';
+          ctx.shadowColor = 'rgba(243, 233, 168, 0.7)';
+          ctx.shadowBlur = 5;
+          if (s.isStar) {
+            const r = s.size * 1.45;
+            const ir = r * 0.28;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y - r);
+            ctx.lineTo(s.x + ir, s.y - ir);
+            ctx.lineTo(s.x + r, s.y);
+            ctx.lineTo(s.x + ir, s.y + ir);
+            ctx.lineTo(s.x, s.y + r);
+            ctx.lineTo(s.x - ir, s.y + ir);
+            ctx.lineTo(s.x - r, s.y);
+            ctx.lineTo(s.x - ir, s.y - ir);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
 
       for (let i = sparks.length - 1; i >= 0; i--) {
         const p = sparks[i];
@@ -1732,12 +1981,44 @@
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         isVisible = entry.isIntersecting;
+        isBarCurrentlyVisible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
         if (isVisible && (width === 0 || height === 0)) {
           resizeCanvas();
         }
+        if (isBarCurrentlyVisible) {
+          scheduleThrowHint();
+        } else {
+          clearTimeout(hintDelayTimer);
+        }
       });
-    }, { threshold: 0.1 });
+    }, { threshold: [0.05, 0.35] });
     observer.observe(bar);
+
+    // Reset hint state only when the viewer leaves the About section completely
+    if (aboutSectionEl) {
+      const sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {
+            hasPlayedHintThisVisit = false;
+            cancelThrowHint();
+          }
+        });
+      }, { threshold: 0.05 });
+      sectionObserver.observe(aboutSectionEl);
+    }
+
+    // Trigger cleanly if splash screen exits while already positioned on About
+    if (document.body.classList.contains('splash-active')) {
+      const splashClassObserver = new MutationObserver(() => {
+        if (!document.body.classList.contains('splash-active')) {
+          splashClassObserver.disconnect();
+          if (isBarCurrentlyVisible) {
+            scheduleThrowHint();
+          }
+        }
+      });
+      splashClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
 
     animId = requestAnimationFrame(animate);
   }
@@ -2686,6 +2967,66 @@
     });
   }
 
+  // Single-run Polaroid wiggle once per session when the viewer arrives at About
+  function initPolaroidWiggle() {
+    const cluster = document.querySelector('.polaroid-cluster');
+    const cards = Array.from(document.querySelectorAll('.polaroid-card'));
+    if (!cluster || cards.length === 0) return;
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let hasWiggledThisSession = false;
+    let isClusterVisible = false;
+    let wiggleTimer = null;
+
+    function triggerWiggleOnce() {
+      if (hasWiggledThisSession || !isClusterVisible) return;
+      if (document.body.classList.contains('splash-active')) return;
+      hasWiggledThisSession = true;
+      clusterObserver.disconnect();
+      cards.forEach((card) => {
+        card.classList.remove('is-wiggling');
+        void card.offsetWidth;
+        card.classList.add('is-wiggling');
+      });
+    }
+
+    function scheduleWiggle() {
+      if (hasWiggledThisSession || !isClusterVisible || document.body.classList.contains('splash-active')) return;
+      clearTimeout(wiggleTimer);
+      wiggleTimer = setTimeout(triggerWiggleOnce, 300);
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener('animationend', () => {
+        card.classList.remove('is-wiggling');
+      });
+    });
+
+    const clusterObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        isClusterVisible = entry.isIntersecting;
+        if (isClusterVisible) {
+          scheduleWiggle();
+        } else {
+          clearTimeout(wiggleTimer);
+        }
+      });
+    }, { threshold: 0.4 });
+    clusterObserver.observe(cluster);
+
+    if (document.body.classList.contains('splash-active')) {
+      const splashObserver = new MutationObserver(() => {
+        if (!document.body.classList.contains('splash-active')) {
+          splashObserver.disconnect();
+          if (isClusterVisible) scheduleWiggle();
+        }
+      });
+      splashObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   // Initialize once DOM is ready
   function initAll() {
     initSplashIntro();
@@ -2699,6 +3040,7 @@
     initPaperAirplanes();
     initEmailCopyPill();
     initEmailCopyPopover();
+    initPolaroidWiggle();
     initToolsHoopArcade();
     initSectionSnapController();
   }
