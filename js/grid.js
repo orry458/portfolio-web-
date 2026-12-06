@@ -1853,7 +1853,7 @@
     }
 
     function doCopy() {
-      const emailText = (addr ? addr.textContent : 'banerjee.clg@gmail.com').trim();
+      const emailText = (addr ? addr.textContent : 'arindam.b.work@gmail.com').trim();
       const notifyCopied = () => {
         if (chip) chip.classList.add('is-copied');
         if (copyTxt) copyTxt.textContent = 'Copied! ✓';
