@@ -915,6 +915,12 @@ a {
   display: block;
 }
 
+.reel-modal-video-box video:fullscreen,
+.reel-modal-video-box video:-webkit-full-screen {
+  object-fit: contain !important;
+  background: #000000;
+}
+
 .reel-modal-label {
   display: flex;
   align-items: center;
