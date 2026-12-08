@@ -738,6 +738,41 @@
             </div>
           </div>
         </article>
+
+        <!-- Project 7 (Odd: Main Thumbnail Left, Title Right — Opens 5-Video Horizontal Window) -->
+        <article class="project-card" id="social-media-card" data-modal-type="reels" data-title="Social media contents">
+          <div class="card-video-wrap" title="Click to explore all 5 videos">
+            <div class="video-preview-box">
+              <div class="social-collage-grid">
+                <div class="social-collage-slice">
+                  <img src="asset/Talking head reel poster0.jpg" alt="Talking head reel thumbnail" loading="lazy">
+                </div>
+                <div class="social-collage-slice">
+                  <img src="asset/Fitness reel poster.jpg" alt="Fitness reel thumbnail" loading="lazy">
+                </div>
+                <div class="social-collage-slice">
+                  <video preload="metadata" playsinline muted>
+                    <source src="asset/Educational reel.mp4#t=0.5" type="video/mp4">
+                  </video>
+                </div>
+                <div class="social-collage-slice">
+                  <img src="asset/Promotional reel poster0.jpg" alt="Promotional reel thumbnail" loading="lazy">
+                </div>
+                <div class="social-collage-slice">
+                  <img src="asset/Documentary postrr0.jpg" alt="Documentary thumbnail" loading="lazy">
+                </div>
+              </div>
+              <div class="video-hover-badge">
+                <span class="badge-icon">▶</span>
+                <span>Click to expand</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-content">
+            <h3 class="card-title">Social media contents</h3>
+          </div>
+        </article>
       </div>
     </section>
   </div>
@@ -1111,6 +1146,87 @@
         <div class="modal-info-col" id="modal-info-col" tabindex="0">
           <div id="modal-case-body">
             <!-- Dynamic case study content injected via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Social Media Contents Popup Modal (4 Reels Horizontally Scrollable) -->
+    <div class="video-modal-backdrop" id="reels-modal" role="dialog" aria-modal="true" aria-labelledby="reels-modal-title" aria-hidden="true">
+      <div class="reels-modal-dialog">
+        <button class="modal-close-btn" id="reels-modal-close" aria-label="Close reels window">&times;</button>
+
+        <div class="reels-modal-header">
+          <div class="reels-modal-title-wrap">
+            <h2 class="reels-modal-title" id="reels-modal-title">Social Media Contents</h2>
+            <span class=</span>
+          </div>
+        </div>
+
+        <div class="reels-modal-track" id="reels-modal-track" tabindex="0" aria-label="4 social media reels">
+          <!-- 1. Talking head reel -->
+          <div class="reel-modal-item">
+            <div class="reel-modal-video-box">
+              <video controls playsinline preload="metadata" poster="asset/Talking head reel poster0.jpg">
+                <source src="asset/Talking head reel.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="reel-modal-label">
+              <span>Talking head reel</span>
+              <span class="reel-modal-num">01</span>
+            </div>
+          </div>
+
+          <!-- 2. Fitness reel -->
+          <div class="reel-modal-item">
+            <div class="reel-modal-video-box">
+              <video controls playsinline preload="metadata" poster="asset/Fitness reel poster.jpg">
+                <source src="asset/Fitness reel.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="reel-modal-label">
+              <span>Fitness reel</span>
+              <span class="reel-modal-num">02</span>
+            </div>
+          </div>
+
+          <!-- 3. Educational reel -->
+          <div class="reel-modal-item">
+            <div class="reel-modal-video-box">
+              <video controls playsinline preload="metadata">
+                <source src="asset/Educational reel.mp4#t=0.5" type="video/mp4">
+              </video>
+            </div>
+            <div class="reel-modal-label">
+              <span>Educational reel</span>
+              <span class="reel-modal-num">03</span>
+            </div>
+          </div>
+
+          <!-- 4. Promotional reel -->
+          <div class="reel-modal-item">
+            <div class="reel-modal-video-box">
+              <video controls playsinline preload="metadata" poster="asset/Promotional reel poster0.jpg">
+                <source src="asset/Promotional reel.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="reel-modal-label">
+              <span>Promotional reel</span>
+              <span class="reel-modal-num">04</span>
+            </div>
+          </div>
+
+          <!-- 5. Documentary -->
+          <div class="reel-modal-item">
+            <div class="reel-modal-video-box">
+              <video controls playsinline preload="metadata" poster="asset/Documentary postrr0.jpg">
+                <source src="asset/Documentary.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="reel-modal-label">
+              <span>Documentary</span>
+              <span class="reel-modal-num">05</span>
+            </div>
           </div>
         </div>
       </div>

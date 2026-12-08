@@ -734,6 +734,219 @@ a {
 }
 
 /* ==========================================================================
+   SOCIAL MEDIA CONTENTS (4-Slice Collage Thumbnail + Horizontal Reels Modal)
+   ========================================================================== */
+
+.social-collage-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  background: #090909;
+}
+
+.social-collage-slice {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121212;
+}
+
+.social-collage-slice img,
+.social-collage-slice video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reels-modal-dialog {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  width: min(94vw, 1240px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 40px 90px -15px rgba(0, 0, 0, 0.95),
+              0 0 35px rgba(243, 233, 168, 0.08);
+  transform: scale(0.92) translateY(12px);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.video-modal-backdrop.open .reels-modal-dialog {
+  transform: scale(1) translateY(0);
+}
+
+.reels-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 68px 16px 28px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.reels-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reels-modal-title {
+  font-family: var(--display);
+  font-size: clamp(20px, 2.5vw, 26px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.reels-modal-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(243, 233, 168, 0.09);
+  border: 1px solid rgba(243, 233, 168, 0.25);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.reels-modal-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reels-hint-text {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.reels-nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reels-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--line-light);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.reels-nav-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.reels-modal-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 24px 28px 26px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 233, 168, 0.4) rgba(255, 255, 255, 0.06);
+  -webkit-overflow-scrolling: touch;
+}
+
+.reels-modal-track::-webkit-scrollbar {
+  height: 6px;
+}
+
+.reels-modal-track::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+}
+
+.reels-modal-track::-webkit-scrollbar-thumb {
+  background: rgba(243, 233, 168, 0.38);
+  border-radius: 999px;
+}
+
+.reels-modal-track::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 233, 168, 0.65);
+}
+
+.reel-modal-item {
+  flex: 0 0 auto;
+  width: clamp(230px, 27vw, 295px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reel-modal-video-box {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  max-height: 64vh;
+  background: #090909;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85);
+}
+
+.reel-modal-video-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reel-modal-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.reel-modal-num {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .reels-modal-header {
+    padding: 16px 56px 14px 18px;
+  }
+  .reels-hint-text {
+    display: none;
+  }
+  .reels-modal-track {
+    padding: 18px 18px 22px;
+    gap: 14px;
+  }
+  .reel-modal-item {
+    width: 72vw;
+  }
+}
+
+/* ==========================================================================
    ABOUT SECTION (Interactive Grid Lattice & Funky Polaroids)
    ========================================================================== */
 

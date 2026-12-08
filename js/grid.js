@@ -533,6 +533,9 @@
     const modalCaseBody = document.getElementById('modal-case-body');
     const modalInfoCol = document.getElementById('modal-info-col');
     const modalCloseBtn = document.getElementById('modal-close-btn');
+    const reelsModal = document.getElementById('reels-modal');
+    const reelsModalClose = document.getElementById('reels-modal-close');
+    const reelsModalTrack = document.getElementById('reels-modal-track');
 
     // 1. Hover video preview: Play without sound only on hover
     videoWraps.forEach((wrap) => {
@@ -560,11 +563,21 @@
         }, 280);
       });
 
-      // 2. Click to open in expanded side-by-side modal
+      // 2. Click to open in expanded modal (single video or 4-reel horizontal window)
       wrap.addEventListener('click', (e) => {
         e.preventDefault();
         const card = wrap.closest('.project-card');
-        if (!card || !modal || !modalVideo) return;
+        if (!card) return;
+
+        if (card.dataset.modalType === 'reels' && reelsModal) {
+          if (reelsModalTrack) reelsModalTrack.scrollLeft = 0;
+          reelsModal.classList.add('open');
+          reelsModal.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+          return;
+        }
+
+        if (!modal || !modalVideo) return;
 
         const videoSrc = card.dataset.video;
         const videoPoster = card.dataset.poster;
@@ -628,6 +641,20 @@
       }
     }
 
+    // Close 4-Reel Horizontal Window helper
+    function closeReelsModal() {
+      if (!reelsModal) return;
+      reelsModal.classList.remove('open');
+      reelsModal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+
+      const modalReels = reelsModal.querySelectorAll('video');
+      modalReels.forEach((v) => {
+        v.pause();
+        v.currentTime = 0;
+      });
+    }
+
     if (modalCloseBtn) {
       modalCloseBtn.addEventListener('click', closeModal);
     }
@@ -640,9 +667,44 @@
       });
     }
 
+    if (reelsModalClose) {
+      reelsModalClose.addEventListener('click', closeReelsModal);
+    }
+
+    if (reelsModal) {
+      reelsModal.addEventListener('click', (e) => {
+        if (e.target === reelsModal) {
+          closeReelsModal();
+        }
+      });
+
+      // Convert vertical mouse wheel scroll inside the reels modal into smooth side-to-side scroll
+      reelsModal.addEventListener('wheel', (e) => {
+        if (!reelsModalTrack) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (delta !== 0) {
+          e.preventDefault();
+          reelsModalTrack.scrollLeft += delta;
+        }
+      }, { passive: false });
+
+      // Ensure only one reel plays at a time inside the modal
+      const modalReels = reelsModal.querySelectorAll('video');
+      modalReels.forEach((vid) => {
+        vid.addEventListener('play', () => {
+          modalReels.forEach((other) => {
+            if (other !== vid && !other.paused) {
+              other.pause();
+            }
+          });
+        });
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
-        closeModal();
+      if (e.key === 'Escape') {
+        if (modal && modal.classList.contains('open')) closeModal();
+        if (reelsModal && reelsModal.classList.contains('open')) closeReelsModal();
       }
     });
   }
@@ -2421,13 +2483,17 @@
 
     // Wheel Event Listener
     window.addEventListener('wheel', (e) => {
-      // Don't intercept if video modal is open
-      if (videoModal && videoModal.classList.contains('open')) return;
+      // Don't intercept if any video/reels modal is open
+      if ((videoModal && videoModal.classList.contains('open')) || document.querySelector('.video-modal-backdrop.open')) return;
 
-      // Don't intercept if scrolling inside a scrollable container (e.g. modal text, textarea)
+      // Don't intercept if scrolling inside a scrollable container (e.g. modal text, textarea, horizontal reels track)
       let el = e.target;
       while (el && el !== document.body && el !== document.documentElement) {
-        if (el.scrollHeight > el.clientHeight && (getComputedStyle(el).overflowY === 'auto' || getComputedStyle(el).overflowY === 'scroll')) {
+        const style = getComputedStyle(el);
+        if (el.scrollHeight > el.clientHeight && (style.overflowY === 'auto' || style.overflowY === 'scroll')) {
+          return;
+        }
+        if (el.scrollWidth > el.clientWidth && (style.overflowX === 'auto' || style.overflowX === 'scroll') && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
           return;
         }
         el = el.parentElement;
